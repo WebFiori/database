@@ -601,7 +601,21 @@ class MSSQLColumnTest extends TestCase {
         $col = ColumnFactory::create('mssql', 'body', ['type' => DataType::TEXT_MEDIUM]);
         $this->assertInstanceOf(MSSQLColumn::class, $col);
         $this->assertEquals('nvarchar', $col->getDatatype());
-        $this->assertEquals(4000, $col->getSize());
+        // -1 means (max): mediumtext must not be truncated to nvarchar(4000).
+        $this->assertEquals(-1, $col->getSize());
+        $this->assertStringContainsString('[nvarchar](max)', (string) $col);
+    }
+    /**
+     * @test
+     * Regression test for #177: mediumtext (up to 16MB in MySQL) must map
+     * to nvarchar(max) for MSSQL, not nvarchar(4000), to avoid truncation.
+     */
+    public function testAutoMapMySQLMediumTextToMSSQLUsesMax() {
+        $col = ColumnFactory::create('mssql', 'content', ['type' => 'mediumtext']);
+        $this->assertInstanceOf(MSSQLColumn::class, $col);
+        $this->assertEquals('nvarchar', $col->getDatatype());
+        $this->assertEquals(-1, $col->getSize());
+        $this->assertStringContainsString('[nvarchar](max)', (string) $col);
     }
     /**
      * @test
