@@ -85,7 +85,15 @@ class ColumnFactory {
         } else if ($resolved !== $datatype) {
             // Type was auto-mapped; use a large default for string/binary types
             // to preserve the intent of the original unsized type.
-            $col->setSize(self::getDefaultMappedSize($resolved));
+            // mediumtext/longtext hold far more than 4000 characters, so map
+            // them to the unbounded (max) size instead of a truncating default.
+            $origType = strtolower(trim($datatype));
+            if (($origType === 'mediumtext' || $origType === 'longtext')
+                    && in_array($resolved, ['nvarchar', 'varchar', 'varbinary'], true)) {
+                $col->setSize(-1);
+            } else {
+                $col->setSize(self::getDefaultMappedSize($resolved));
+            }
         } else {
             $col->setSize(1);
         }
